@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGM Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --navy:#0D1B3E; --red:#C8102E; --light:#F2F5FA; --white:#fff; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--light); color:var(--navy); }
+
+.sidebar {
+  position:fixed; left:0; top:0; bottom:0; width:220px;
+  background:var(--navy); padding:24px 0; display:flex; flex-direction:column;
+}
+.sidebar-logo { padding:0 20px 24px; border-bottom:1px solid rgba(255,255,255,0.1); }
+.sidebar-logo h2 { color:white; font-size:16px; }
+.sidebar-logo p { color:rgba(255,255,255,0.5); font-size:11px; margin-top:3px; }
+.sidebar-stripe { height:3px; background:var(--red); margin-bottom:16px; }
+.nav-item { padding:10px 20px; color:rgba(255,255,255,0.65); font-size:13px; cursor:pointer;
+  display:flex; align-items:center; gap:10px; transition:all 0.2s; }
+.nav-item:hover, .nav-item.active { background:rgba(255,255,255,0.08); color:white; }
+.nav-item.active { border-left:3px solid var(--red); }
+
+.main { margin-left:220px; padding:32px; }
+.page-title { font-size:24px; font-weight:700; margin-bottom:6px; }
+.page-sub { color:#8A9BB8; font-size:14px; margin-bottom:28px; }
+
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+.stat-card { background:white; border-radius:12px; padding:20px;
+  box-shadow:0 2px 12px rgba(13,27,62,0.07); }
+.stat-label { font-size:12px; color:#8A9BB8; font-weight:500; margin-bottom:8px; }
+.stat-value { font-size:32px; font-weight:700; color:var(--navy); }
+.stat-change { font-size:12px; color:#4ADE80; margin-top:4px; }
+
+.card { background:white; border-radius:12px; padding:20px;
+  box-shadow:0 2px 12px rgba(13,27,62,0.07); }
+.card-title { font-size:15px; font-weight:700; margin-bottom:16px; }
+
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; padding:10px 12px; background:var(--light); font-weight:600;
+  color:#8A9BB8; font-size:11px; letter-spacing:0.5px; text-transform:uppercase; }
+td { padding:12px; border-bottom:1px solid #F0F4FA; }
+tr:last-child td { border:none; }
+
+.status-badge { padding:4px 10px; border-radius:100px; font-size:11px; font-weight:600; }
+.status-pending  { background:#FEF3C7; color:#92400E; }
+.status-confirmed { background:#D1FAE5; color:#065F46; }
+.status-cancelled { background:#FEE2E2; color:#991B1B; }
+
+.refresh-btn { background:var(--red); color:white; border:none; padding:8px 16px;
+  border-radius:8px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:600; }
+.refresh-btn:hover { background:#9E0B24; }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <h2>🚗 AGM Admin</h2>
+    <p>Abdul Gani Motors</p>
+  </div>
+  <div class="sidebar-stripe"></div>
+  <div class="nav-item active">📊 Dashboard</div>
+  <div class="nav-item">📋 Leads</div>
+  <div class="nav-item">⭐ Feedback</div>
+  <div class="nav-item">🚗 Cars</div>
+  <div class="nav-item">⚙️ Settings</div>
+</div>
+
+<div class="main">
+  <div class="page-title">Dashboard</div>
+  <div class="page-sub">Abdul Gani Motors – Chatbot Performance Overview</div>
+
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-label">Total Leads</div><div class="stat-value" id="totalLeads">—</div><div class="stat-change">↑ From chatbot</div></div>
+    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" id="pending">—</div><div class="stat-change">Awaiting follow-up</div></div>
+    <div class="stat-card"><div class="stat-label">Confirmed Drives</div><div class="stat-value" id="confirmed">—</div><div class="stat-change" style="color:#4ADE80">✓ Booked</div></div>
+    <div class="stat-card"><div class="stat-label">Avg. Rating</div><div class="stat-value" id="avgRating">—</div><div class="stat-change">⭐ / 5.0</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div class="card-title">Recent Test Drive Leads</div>
+      <button class="refresh-btn" onclick="loadData()">↺ Refresh</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Name</th><th>Phone</th><th>Car</th><th>Date</th><th>Time</th><th>Status</th>
+      </tr></thead>
+      <tbody id="leadsTable"><tr><td colspan="7" style="text-align:center;color:#8A9BB8;padding:24px;">Loading leads…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:8000/api";
+
+async function loadData() {
+  try {
+    // Load stats
+    const statsRes = await fetch(`${API}/stats`);
+    if (statsRes.ok) {
+      const stats = await statsRes.json();
+      document.getElementById("totalLeads").textContent = stats.total_leads || 0;
+      document.getElementById("pending").textContent     = stats.pending || 0;
+      document.getElementById("confirmed").textContent   = stats.confirmed || 0;
+      document.getElementById("avgRating").textContent   = stats.avg_rating || "—";
+    }
+
+    // Load leads
+    const leadsRes = await fetch(`${API}/leads`);
+    if (leadsRes.ok) {
+      const leads = await leadsRes.json();
+      renderLeads(leads);
+    }
+  } catch (e) {
+    document.getElementById("leadsTable").innerHTML =
+      `<tr><td colspan="7" style="text-align:center;color:#8A9BB8;padding:24px;">
+        ⚠️ Backend not connected. Start the FastAPI server to see live data.
+       </td></tr>`;
+
+    // Show demo data
+    renderLeads([
+      {id:"A1B2C3",name:"Ahmed Khan",phone:"03001234567",car_model:"Toyota Camry",preferred_date:"15 March",preferred_time:"10:00 AM",status:"pending"},
+      {id:"D4E5F6",name:"Sara Ali",phone:"03211234567",car_model:"Toyota RAV4",preferred_date:"16 March",preferred_time:"2:00 PM",status:"confirmed"},
+      {id:"G7H8I9",name:"Usman Malik",phone:"03451234567",car_model:"Lexus ES 350",preferred_date:"17 March",preferred_time:"12:00 PM",status:"pending"},
+    ]);
+    document.getElementById("totalLeads").textContent = 3;
+    document.getElementById("pending").textContent = 2;
+    document.getElementById("confirmed").textContent = 1;
+    document.getElementById("avgRating").textContent = "4.5";
+  }
+}
+
+function renderLeads(leads) {
+  const tbody = document.getElementById("leadsTable");
+  if (!leads || leads.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#8A9BB8;padding:24px;">No leads yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = leads.slice(-20).reverse().map(l => `
+    <tr>
+      <td><code style="background:#F2F5FA;padding:2px 6px;border-radius:4px;font-size:11px;">${l.id || "—"}</code></td>
+      <td><strong>${l.name || "—"}</strong></td>
+      <td>${l.phone || "—"}</td>
+      <td>🚗 ${l.car_model || "—"}</td>
+      <td>${l.preferred_date || "—"}</td>
+      <td>${l.preferred_time || "—"}</td>
+      <td><span class="status-badge status-${l.status || 'pending'}">${l.status || "pending"}</span></td>
+    </tr>
+  `).join("");
+}
+
+loadData();
+setInterval(loadData, 30000); // Auto-refresh every 30s
+</script>
+</body>
+</html>

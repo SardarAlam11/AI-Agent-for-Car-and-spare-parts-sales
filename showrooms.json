@@ -1,0 +1,22 @@
+[
+  {
+    "id": "lahore-main",
+    "name": "Abdul Gani Motors – Lahore",
+    "address": "Main Boulevard, Gulberg III, Lahore",
+    "phone": "+92-300-1234567",
+    "hours": "Mon–Sat: 9:00 AM – 7:00 PM",
+    "lat": 31.5204,
+    "lng": 74.3587,
+    "services": ["New Cars", "Test Drives", "Service Center", "Spare Parts", "Finance"]
+  },
+  {
+    "id": "karachi-main",
+    "name": "Abdul Gani Motors – Karachi",
+    "address": "Shahrah-e-Faisal, PECHS, Karachi",
+    "phone": "+92-300-7654321",
+    "hours": "Mon–Sat: 9:00 AM – 7:00 PM",
+    "lat": 24.8607,
+    "lng": 67.0011,
+    "services": ["New Cars", "Test Drives", "Service Center", "Spare Parts"]
+  }
+]
